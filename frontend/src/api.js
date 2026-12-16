@@ -29,7 +29,8 @@ async function request(path, options = {}) {
     headers.set('Content-Type', 'application/json');
   }
   const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  if (response.status === 401) {
+  const isSignInAttempt = path === '/auth/login' || path === '/auth/sso/mock';
+  if (response.status === 401 && !isSignInAttempt) {
     clearSession();
     window.location.assign('/login');
     throw new ApiError(401, { code: 'UNAUTHENTICATED', message: 'Your session has expired.' });
