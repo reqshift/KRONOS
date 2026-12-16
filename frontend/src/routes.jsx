@@ -2,6 +2,11 @@ import Home from './pages/Home';
 import Login from './pages/auth/Login';
 import Identity from './pages/auth/Identity';
 import AdminCourses from './pages/admin/Courses';
+import ProfessorCourses from './pages/professor/Courses';
+import ProfessorCourse from './pages/professor/Course';
+import StudentCourses from './pages/student/Courses';
+import StudentCourse from './pages/student/Course';
+import StudentAssignment from './pages/student/Assignment';
 
 /**
  * Every page is one entry: { path, element, public?, roles?, menu?: { role?, label, order } }.
@@ -16,4 +21,9 @@ export const routes = [
   { path: '/professor', element: <Home />, roles: ['PROFESSOR'], menu: { role: 'PROFESSOR', label: 'Overview', order: 1 } },
   { path: '/admin', element: <Home />, roles: ['ADMIN'], menu: { role: 'ADMIN', label: 'Overview', order: 1 } },
   { path: '/admin/courses', element: <AdminCourses />, roles: ['ADMIN'], menu: { role: 'ADMIN', label: 'Courses', order: 2 } },
+  { path: '/professor/courses', element: <ProfessorCourses />, roles: ['PROFESSOR'], menu: { role: 'PROFESSOR', label: 'My courses', order: 2 } },
+  { path: '/professor/courses/:courseId', element: <ProfessorCourse />, roles: ['PROFESSOR'] },
+  { path: '/student/courses', element: <StudentCourses />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'My courses', order: 2 } },
+  { path: '/student/courses/:courseId', element: <StudentCourse />, roles: ['STUDENT'] },
+  { path: '/student/assignments/:assignmentId', element: <StudentAssignment />, roles: ['STUDENT'] },
 ];
