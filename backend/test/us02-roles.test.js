@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { closePool, resetDb, tokenFor } from './helpers.js';
+import { as, closePool, resetDb, tokenFor } from './helpers.js';
 import { config } from '../src/config.js';
 import { requireAuth, requireRole } from '../src/middleware/auth.js';
 import { errorHandler } from '../src/http.js';
@@ -33,6 +33,42 @@ test('admin-only test route allows ADMIN and rejects PROFESSOR and STUDENT', asy
       .set('Authorization', `Bearer ${token}`);
     assert.equal(response.status, role === 'ADMIN' ? 200 : 403, role);
     if (role !== 'ADMIN') assert.equal(response.body.error.code, 'FORBIDDEN');
+  }
+});
+
+test('real admin-only endpoints reject PROFESSOR and STUDENT', async () => {
+  const endpoints = [
+    {
+      method: 'post',
+      path: '/api/obs/courses',
+      expectedAdminStatus: 201,
+      body: {
+        code: 'ROLEACCESS26',
+        name: 'Role access test course',
+        professorId: 2,
+        schedules: [{ dayOfWeek: 6, startTime: '09:00', endTime: '10:00' }],
+      },
+    },
+    {
+      method: 'get',
+      path: '/api/admin/users?role=PROFESSOR',
+      expectedAdminStatus: 200,
+    },
+  ];
+
+  for (const endpoint of endpoints) {
+    for (const [role, client] of [['ADMIN', admin], ['PROFESSOR', professor], ['STUDENT', student]]) {
+      const requestBuilder = as(client)[endpoint.method](endpoint.path);
+      if (endpoint.body) requestBuilder.send(endpoint.body);
+      const response = await requestBuilder;
+      assert.equal(response.status, role === 'ADMIN' ? endpoint.expectedAdminStatus : 403, `${role} ${endpoint.method.toUpperCase()} ${endpoint.path}`);
+      if (role !== 'ADMIN') assert.equal(response.body.error.code, 'FORBIDDEN');
+    }
+  }
+
+  // The catalog is intentionally available to every signed-in role; its create endpoint is admin-only.
+  for (const client of [admin, professor, student]) {
+    assert.equal((await as(client).get('/api/obs/courses')).status, 200);
   }
 });
 
