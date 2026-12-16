@@ -4,6 +4,7 @@ import { query } from './db.js';
 import authRoutes from './modules/auth/routes.js';
 import obsRoutes from './modules/obs/index.js';
 import adminRoutes from './modules/admin/routes.js';
+import lmsRoutes from './modules/lms/index.js';
 import { requireAuth } from './middleware/auth.js';
 
 export function buildApp() {
@@ -31,10 +32,8 @@ export function buildApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/obs', requireAuth, obsRoutes);
   app.use('/api/admin', requireAuth, adminRoutes);
-  // Module routers are added by their stories (one Express app, modular monolith).
-  //   app.use('/api/lms', requireAuth, lmsRoutes);               // US-05 .. US-10
-  //   app.use('/api/notifications', requireAuth, notificationRoutes); // US-12
-  // Every /api route except login needs a valid JWT (requireAuth); roles via requireRole.
+  app.use('/api/lms', requireAuth, lmsRoutes);
+  // Every /api route except login needs a valid JWT; roles are enforced by each module.
 
   app.use('/api', notFound);
   app.use(errorHandler);
