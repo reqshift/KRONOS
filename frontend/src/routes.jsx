@@ -1,6 +1,7 @@
 import Home from './pages/Home';
 import Login from './pages/auth/Login';
 import Identity from './pages/auth/Identity';
+import AdminCourses from './pages/admin/Courses';
 
 /**
  * Every page is one entry: { path, element, public?, roles?, menu?: { role?, label, order } }.
@@ -14,4 +15,5 @@ export const routes = [
   { path: '/student', element: <Home />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Overview', order: 1 } },
   { path: '/professor', element: <Home />, roles: ['PROFESSOR'], menu: { role: 'PROFESSOR', label: 'Overview', order: 1 } },
   { path: '/admin', element: <Home />, roles: ['ADMIN'], menu: { role: 'ADMIN', label: 'Overview', order: 1 } },
+  { path: '/admin/courses', element: <AdminCourses />, roles: ['ADMIN'], menu: { role: 'ADMIN', label: 'Courses', order: 2 } },
 ];
