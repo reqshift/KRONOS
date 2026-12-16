@@ -21,6 +21,9 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ error: { code: 'VALIDATION_ERROR', message: 'Malformed JSON body.', details: [] } });
   }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'JSON body exceeds the 1 MB limit.', details: [] } });
+  }
   console.error(err);
   return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Unexpected server error.', details: [] } });
 }
