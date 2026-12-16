@@ -1,5 +1,7 @@
 export const roleLabel = { STUDENT: 'Student', PROFESSOR: 'Professor', ADMIN: 'Administrator' };
-export const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** dayOfWeek is ISO: 1 = Monday … 7 = Sunday (index 0 unused). */
+export const dayNames = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const dayOptions = [1, 2, 3, 4, 5, 6, 7];
 
 export function errorText(error) {
   if (!error) return '';
