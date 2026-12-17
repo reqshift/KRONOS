@@ -35,7 +35,13 @@ test('duplicate and schedule conflict return their contract details', async () =
   const conflict = await admin.post('/api/obs/enrollments').send({ studentId: 5, courseId: 5 });
   assert.equal(conflict.status, 409);
   assert.equal(conflict.body.error.code, 'SCHEDULE_CONFLICT');
-  assert.deepEqual(conflict.body.error.details, [{ courseCode: 'SENG330', dayOfWeek: 3, startTime: '10:00', endTime: '11:50' }]);
+  assert.deepEqual(conflict.body.error.details, [{
+    conflictingCourseName: 'Software Project Management',
+    conflictingCourseCode: 'SENG330',
+    dayOfWeek: 3,
+    startTime: '10:00',
+    endTime: '11:50',
+  }]);
   assert.equal((await admin.post('/api/obs/enrollments').send({ studentId: 99999, courseId: 1 })).status, 400);
   assert.equal((await admin.post('/api/obs/enrollments').send({ studentId: 6, courseId: 99999 })).status, 404);
 });

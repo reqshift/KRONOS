@@ -28,7 +28,8 @@ function mapEnrollment(row, schedules = []) {
 
 function conflictError(conflict) {
   return new AppError(409, 'SCHEDULE_CONFLICT', 'Course schedule conflicts with an existing enrollment.', [{
-    courseCode: conflict.courseCode,
+    conflictingCourseName: conflict.courseName,
+    conflictingCourseCode: conflict.courseCode,
     dayOfWeek: conflict.dayOfWeek,
     startTime: timeText(conflict.startTime),
     endTime: timeText(conflict.endTime),
@@ -52,7 +53,8 @@ async function courseWithSchedules(courseId, client) {
 
 async function existingSessions(studentId, client) {
   const result = await client.query(
-    `SELECT e.course_id, c.code AS course_code, s.day_of_week, s.start_time, s.end_time
+    `SELECT e.course_id, c.name AS course_name, c.code AS course_code,
+            s.day_of_week, s.start_time, s.end_time
        FROM obs_enrollments e
        JOIN obs_courses c ON c.id = e.course_id
        JOIN obs_course_schedules s ON s.course_id = e.course_id
@@ -61,7 +63,7 @@ async function existingSessions(studentId, client) {
     [studentId],
   );
   return result.rows.map((row) => ({
-    courseId: Number(row.course_id), courseCode: row.course_code,
+    courseId: Number(row.course_id), courseName: row.course_name, courseCode: row.course_code,
     dayOfWeek: Number(row.day_of_week), startTime: timeText(row.start_time), endTime: timeText(row.end_time),
   }));
 }
