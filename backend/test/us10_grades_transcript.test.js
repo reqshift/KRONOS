@@ -87,10 +87,36 @@ test('publishing grades atomically updates transcript averages, zeroes non-submi
   assert.equal(notifications.length, beforeNotifications + 1);
   assert.ok(notifications.some((row) => row.message === 'SENG330: grades for "Final Project Proposal" were published. Course grade: 85.00'));
   assert.equal((await student.put('/api/obs/students/me/transcript-scenario').send({ courseGrade: 99 })).status, 404);
-  assert.equal((await professor.post('/api/lms/assignments/3/publish-grades').send({})).status, 409);
+  const republish = await professor.post('/api/lms/assignments/3/publish-grades').send({});
+  assert.equal(republish.status, 409);
+  assert.equal(republish.body.error.code, 'INVALID_STATE_TRANSITION');
+  assert.equal(republish.body.error.details[0].currentStatus, 'Graded');
+  assert.equal((await professor.get('/api/lms/assignments/3')).body.data.status, 'Graded');
 });
 
 test('closed assignments allow scores for non-submitters', async () => {
   const updateClosedAssignment = await professor.put('/api/lms/assignments/6/grades').send({ grades: [{ studentId: 5, score: 73 }] });
   assert.equal(updateClosedAssignment.status, 200);
+});
+
+test('grade operations reject Draft and Graded assignments without changing their state', async () => {
+  const created = await professor.post('/api/lms/courses/1/assignments').send({
+    title: 'Draft cannot be graded', deadline: '2030-01-01T00:00:00Z',
+  });
+  const id = created.body.data.id;
+  const saved = await professor.put(`/api/lms/assignments/${id}/grades`).send({ grades: [{ studentId: 6, score: 80 }] });
+  assert.equal(saved.status, 409);
+  assert.equal(saved.body.error.code, 'INVALID_STATE_TRANSITION');
+  assert.equal(saved.body.error.details[0].currentStatus, 'Draft');
+  const published = await professor.post(`/api/lms/assignments/${id}/publish-grades`).send({});
+  assert.equal(published.status, 409);
+  assert.equal(published.body.error.details[0].currentStatus, 'Draft');
+  assert.equal((await professor.get(`/api/lms/assignments/${id}`)).body.data.status, 'Draft');
+  assert.deepEqual((await professor.get(`/api/lms/assignments/${id}/grades`)).body.data, []);
+
+  const gradedSave = await professor.put('/api/lms/assignments/1/grades').send({ grades: [{ studentId: 6, score: 82 }] });
+  assert.equal(gradedSave.status, 409);
+  assert.equal(gradedSave.body.error.code, 'INVALID_STATE_TRANSITION');
+  assert.equal(gradedSave.body.error.details[0].currentStatus, 'Graded');
+  assert.equal((await professor.get('/api/lms/assignments/1')).body.data.status, 'Graded');
 });

@@ -84,6 +84,16 @@ test('a PDF exactly at the 10 MB limit is accepted', async () => {
 });
 
 test('submission access requires approved enrollment and an open submission window', async () => {
+  const draft = await professor.post('/api/lms/courses/1/assignments').send({
+    title: 'Draft submission guard', deadline: '2030-01-01T00:00:00Z',
+  });
+  const draftSubmit = await student.post(`/api/lms/assignments/${draft.body.data.id}/submissions`)
+    .attach('file', pdf, { filename: 'draft.pdf', contentType: 'application/pdf' });
+  assert.equal(draftSubmit.status, 409);
+  assert.equal(draftSubmit.body.error.code, 'INVALID_STATE_TRANSITION');
+  assert.equal(draftSubmit.body.error.details[0].currentStatus, 'Draft');
+  assert.equal((await professor.get(`/api/lms/assignments/${draft.body.data.id}`)).body.data.status, 'Draft');
+
   const denied = await otherStudent.post('/api/lms/assignments/3/submissions')
     .attach('file', pdf, { filename: 'proposal.pdf', contentType: 'application/pdf' });
   assert.equal(denied.status, 403);
@@ -97,6 +107,8 @@ test('submission access requires approved enrollment and an open submission wind
   const late = await student.post('/api/lms/assignments/3/submissions')
     .attach('file', pdf, { filename: 'late.pdf', contentType: 'application/pdf' });
   assert.equal(late.status, 409);
-  assert.equal(late.body.error.code, 'DEADLINE_PASSED');
+  assert.equal(late.body.error.code, 'INVALID_STATE_TRANSITION');
+  assert.equal(late.body.error.details[0].currentStatus, 'Closed');
+  assert.equal((await professor.get('/api/lms/assignments/3')).body.data.status, 'Closed');
   assert.equal((await student.get('/api/lms/assignments/3/submissions/me')).body.data.originalName, 'final-proposal.pdf');
 });

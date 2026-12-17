@@ -4,6 +4,7 @@ import path from 'node:path';
 import { query, withTx } from '../../db.js';
 import { AppError } from '../../http.js';
 import { config } from '../../config.js';
+import { closeExpiredAssignment } from './assignments.service.js';
 
 const dto = (row) => row ? ({
   id: Number(row.id), assignmentId: Number(row.assignment_id), studentId: Number(row.student_id),
@@ -33,6 +34,7 @@ export async function getSubmissionFile(submissionId) {
 }
 
 export async function saveSubmission({ assignmentId, studentId, upload }) {
+  await closeExpiredAssignment(assignmentId);
   const storedName = `${randomUUID()}.pdf`;
   const finalPath = path.join(config.uploadDir, storedName);
   let oldStoredName;
@@ -54,10 +56,10 @@ export async function saveSubmission({ assignmentId, studentId, upload }) {
       );
       if (!enrollment.rowCount) throw new AppError(403, 'FORBIDDEN', 'An approved enrollment is required to submit this assignment.');
       if (assignment.status !== 'Published') {
-        throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Submissions are accepted only while the assignment is Published.');
+        throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Submissions are accepted only while the assignment is Published.', [{ currentStatus: assignment.status }]);
       }
       if (new Date(assignment.server_now) >= new Date(assignment.deadline)) {
-        throw new AppError(409, 'DEADLINE_PASSED', 'The assignment deadline has passed.');
+        throw new AppError(409, 'DEADLINE_PASSED', 'The assignment deadline has passed.', [{ currentStatus: assignment.status }]);
       }
       const existing = await client.query(
         'SELECT stored_name FROM lms_submissions WHERE assignment_id = $1 AND student_id = $2 FOR UPDATE',

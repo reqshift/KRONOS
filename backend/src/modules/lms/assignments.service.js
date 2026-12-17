@@ -54,6 +54,11 @@ export async function listCourses(user) {
 }
 
 export async function listAssignments(courseId, user) {
+  await query(
+    `UPDATE lms_assignments SET status = 'Closed'
+      WHERE course_id = $1 AND status = 'Published' AND deadline <= CURRENT_TIMESTAMP`,
+    [courseId],
+  );
   const result = await query(
     'SELECT id, course_id, title, description, deadline, status, created_at FROM lms_assignments WHERE course_id = $1 ORDER BY deadline NULLS LAST, id',
     [courseId],
@@ -63,7 +68,16 @@ export async function listAssignments(courseId, user) {
     .map(assignmentDto);
 }
 
+export async function closeExpiredAssignment(assignmentId, client = { query }) {
+  await client.query(
+    `UPDATE lms_assignments SET status = 'Closed'
+      WHERE id = $1 AND status = 'Published' AND deadline <= CURRENT_TIMESTAMP`,
+    [assignmentId],
+  );
+}
+
 export async function assignmentById(assignmentId) {
+  await closeExpiredAssignment(assignmentId);
   const result = await query(
     `SELECT a.id, a.course_id, a.title, a.description, a.deadline, a.status, a.created_at,
             c.professor_id
