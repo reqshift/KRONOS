@@ -27,7 +27,7 @@ test('publishing an assignment creates notifications only for approved course st
   const mine = await student.get('/api/notifications');
   assert.equal(mine.status, 200);
   assert.equal(mine.body.data.length, beforeMine.length + 1);
-  const created = mine.body.data.find((item) => item.message === 'New assignment published: Notification test');
+  const created = mine.body.data.find((item) => item.message === 'SENG330: "Notification test" was published. Deadline: 2030-01-01T00:00:00.000Z');
   assert.ok(created);
   assert.equal(created.isRead, false);
   assert.deepEqual((await student.get('/api/notifications/unread-count')).body.data, { count: beforeUnread + 1 });

@@ -8,6 +8,8 @@ import StudentCourses from './pages/student/Courses';
 import StudentCourse from './pages/student/Course';
 import StudentAssignment from './pages/student/Assignment';
 import StudentNotifications from './pages/student/Notifications';
+import StudentTranscript from './pages/student/Transcript';
+import ProfessorGradeEntry from './pages/professor/GradeEntry';
 
 /**
  * Every page is one entry: { path, element, public?, roles?, menu?: { role?, label, order } }.
@@ -24,8 +26,10 @@ export const routes = [
   { path: '/admin/courses', element: <AdminCourses />, roles: ['ADMIN'], menu: { role: 'ADMIN', label: 'Courses', order: 2 } },
   { path: '/professor/courses', element: <ProfessorCourses />, roles: ['PROFESSOR'], menu: { role: 'PROFESSOR', label: 'My courses', order: 2 } },
   { path: '/professor/courses/:courseId', element: <ProfessorCourse />, roles: ['PROFESSOR'] },
+  { path: '/professor/assignments/:assignmentId/grades', element: <ProfessorGradeEntry />, roles: ['PROFESSOR'] },
   { path: '/student/courses', element: <StudentCourses />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'My courses', order: 2 } },
   { path: '/student/courses/:courseId', element: <StudentCourse />, roles: ['STUDENT'] },
   { path: '/student/assignments/:assignmentId', element: <StudentAssignment />, roles: ['STUDENT'] },
   { path: '/student/notifications', element: <StudentNotifications />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Notifications', order: 3 } },
+  { path: '/student/transcript', element: <StudentTranscript />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Transcript', order: 4 } },
 ];

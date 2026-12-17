@@ -9,9 +9,21 @@ import StatusChip from '../../components/StatusChip';
 export default function Assignment() {
   const { assignmentId } = useParams();
   const [assignment, setAssignment] = useState(null);
+  const [grade, setGrade] = useState(null);
   const [error, setError] = useState(null);
 
-  useEffect(() => { api(`/lms/assignments/${assignmentId}`).then(setAssignment).catch(setError); }, [assignmentId]);
+  useEffect(() => {
+    let active = true;
+    api(`/lms/assignments/${assignmentId}`).then(async (row) => {
+      if (!active) return;
+      setAssignment(row);
+      if (row.status === 'Graded') {
+        const ownGrade = await api(`/lms/assignments/${assignmentId}/grades/me`);
+        if (active) setGrade(ownGrade);
+      }
+    }).catch((caught) => { if (active) setError(caught); });
+    return () => { active = false; };
+  }, [assignmentId]);
 
   if (!assignment && !error) return <Loading />;
   return <>
@@ -22,6 +34,7 @@ export default function Assignment() {
     {assignment && <section className="panel assignment-detail">
       <div className="detail-top"><StatusChip status={assignment.status} /><span className="deadline">{new Date(assignment.deadline).toLocaleString()}</span></div>
       <p className="description">{assignment.description || 'No description provided.'}</p>
+      {assignment.status === 'Graded' && grade && <div className="grade-display"><small>Your published grade</small><span>{grade.score}</span><small>/ 100</small></div>}
     </section>}
   </>;
 }
