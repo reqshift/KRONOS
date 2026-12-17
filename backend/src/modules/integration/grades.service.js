@@ -1,4 +1,3 @@
-import { AppError } from '../../http.js';
 import { createStudentNotification } from '../notifications/service.js';
 
 /** Recalculate OBS Transcript Scenario rows after LMS has committed a Graded transition. */
@@ -37,14 +36,4 @@ export async function syncPublishedAssignment(client, { courseId, courseCode, ti
     );
   }
   return transcripts;
-}
-
-export async function currentTermForUpdate(client) {
-  const result = await client.query(
-    'SELECT id, status FROM obs_terms ORDER BY id DESC LIMIT 1 FOR UPDATE',
-  );
-  if (!result.rows[0] || result.rows[0].status !== 'OPEN') {
-    throw new AppError(409, 'TERM_CLOSED', 'Grades are locked because the current term is closed.');
-  }
-  return result.rows[0];
 }

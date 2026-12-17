@@ -1,6 +1,5 @@
 import test, { after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { pool } from '../src/db.js';
 import { as, closePool, resetDb, tokenFor } from './helpers.js';
 
 let admin; let professor; let otherProfessor; let student; let baran; let otherStudent;
@@ -91,12 +90,7 @@ test('publishing grades atomically updates transcript averages, zeroes non-submi
   assert.equal((await professor.post('/api/lms/assignments/3/publish-grades').send({})).status, 409);
 });
 
-test('closed term blocks grade edits and closed assignments allow scores for non-submitters', async () => {
+test('closed assignments allow scores for non-submitters', async () => {
   const updateClosedAssignment = await professor.put('/api/lms/assignments/6/grades').send({ grades: [{ studentId: 5, score: 73 }] });
   assert.equal(updateClosedAssignment.status, 200);
-
-  await pool.query("UPDATE obs_terms SET status = 'CLOSED', closed_at = NOW() WHERE status = 'OPEN'");
-  const locked = await professor.put('/api/lms/assignments/3/grades').send({ grades: [{ studentId: 6, score: 81 }] });
-  assert.equal(locked.status, 409);
-  assert.equal(locked.body.error.code, 'TERM_CLOSED');
 });

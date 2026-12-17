@@ -1,7 +1,7 @@
 import { query, withTx } from '../../db.js';
 import { AppError } from '../../http.js';
 import { validation } from '../../lib/validation.js';
-import { currentTermForUpdate, syncPublishedAssignment } from '../integration/grades.service.js';
+import { syncPublishedAssignment } from '../integration/grades.service.js';
 
 const number = (value) => Number(value);
 
@@ -92,8 +92,6 @@ export async function saveGrades(assignmentId, professorId, body) {
     if (!['Published', 'Closed'].includes(assignment.status)) {
       throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Grades can only be saved for Published or Closed assignments.', [{ currentStatus: assignment.status }]);
     }
-    await currentTermForUpdate(client);
-
     const ids = grades.map((grade) => Number(grade?.studentId))
       .filter((studentId) => Number.isInteger(studentId) && studentId > 0);
     const enrolled = await client.query(
@@ -165,8 +163,6 @@ export async function publishGrades(assignmentId, professorId) {
     if (!['Published', 'Closed'].includes(assignment.status)) {
       throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Only Published or Closed assignments can have grades published.', [{ currentStatus: assignment.status }]);
     }
-    await currentTermForUpdate(client);
-
     const ungraded = await client.query(
       `SELECT e.student_id, u.name
          FROM obs_enrollments e
