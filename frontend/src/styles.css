@@ -128,3 +128,10 @@ a.stat-card:hover { transform: translateY(-2px); border-color: var(--border-stro
 
 /* Kronos Identity keeps its own palette. */
 .idp-page h1, .idp-page h2, .idp-page h3 { color: inherit; }
+
+.material-panel { margin-top: 18px; }
+.material-form { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 18px; }
+.material-form h3 { margin: 0; }
+.material-form > small { color: var(--muted); }
+.resource-row > div:first-child { flex: 1; min-width: 0; }
+.resource-row small { display: block; margin-top: 4px; color: var(--muted); overflow-wrap: anywhere; }

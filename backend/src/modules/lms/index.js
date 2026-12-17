@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { AppError } from '../../http.js';
 import assignments from './assignments.js';
 import grades from './grades.js';
+import materials from './materials.js';
 
 const router = Router();
 
@@ -12,5 +13,6 @@ router.use((req, _res, next) => {
 
 router.use(assignments);
 router.use(grades);
+router.use(materials);
 
 export default router;
