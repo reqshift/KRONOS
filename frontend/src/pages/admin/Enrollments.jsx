@@ -9,7 +9,7 @@ import { dayNames, fieldError } from '../../lib/format';
 
 function conflictText(error) {
   if (error?.code !== 'SCHEDULE_CONFLICT') return null;
-  return error.details?.map((detail) => `Conflicts with ${detail.courseCode} (${dayNames[detail.dayOfWeek]} ${detail.startTime}–${detail.endTime})`);
+  return error.details?.map((detail) => `Conflicts with ${detail.conflictingCourseName} (${detail.conflictingCourseCode}) — ${dayNames[detail.dayOfWeek]} ${detail.startTime}–${detail.endTime}`);
 }
 
 export default function Enrollments() {
