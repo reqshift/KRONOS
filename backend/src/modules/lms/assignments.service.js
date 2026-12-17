@@ -1,6 +1,7 @@
 import { query, withTx } from '../../db.js';
 import { AppError } from '../../http.js';
 import { validation } from '../../lib/validation.js';
+import { notifyApprovedCourseStudents } from '../notifications/service.js';
 
 const number = (value) => Number(value);
 
@@ -113,6 +114,7 @@ export async function publishAssignment(assignmentId, professorId) {
         RETURNING id, course_id, title, description, deadline, status, created_at`,
       [assignmentId],
     );
+    await notifyApprovedCourseStudents(client, row.course_id, `New assignment published: ${row.title}`);
     return assignmentDto(updated.rows[0]);
   });
 }

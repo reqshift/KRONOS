@@ -7,6 +7,7 @@ import ProfessorCourse from './pages/professor/Course';
 import StudentCourses from './pages/student/Courses';
 import StudentCourse from './pages/student/Course';
 import StudentAssignment from './pages/student/Assignment';
+import StudentNotifications from './pages/student/Notifications';
 
 /**
  * Every page is one entry: { path, element, public?, roles?, menu?: { role?, label, order } }.
@@ -26,4 +27,5 @@ export const routes = [
   { path: '/student/courses', element: <StudentCourses />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'My courses', order: 2 } },
   { path: '/student/courses/:courseId', element: <StudentCourse />, roles: ['STUDENT'] },
   { path: '/student/assignments/:assignmentId', element: <StudentAssignment />, roles: ['STUDENT'] },
+  { path: '/student/notifications', element: <StudentNotifications />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Notifications', order: 3 } },
 ];
