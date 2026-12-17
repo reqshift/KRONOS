@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { api, jsonApi } from '../../api';
+import { api, download, jsonApi } from '../../api';
 import Empty from '../../components/Empty';
 import ErrorBanner from '../../components/ErrorBanner';
 import Loading from '../../components/Loading';
@@ -76,7 +76,7 @@ export default function GradeEntry() {
       <div className="table-wrap"><table className="stack-table"><thead><tr><th>Student</th><th>Submission</th><th>Score</th></tr></thead><tbody>
         {roster.map((row) => <tr key={row.studentId} className={rowErrors[row.studentId] ? 'invalid-row' : ''}>
           <td data-label="Student"><strong>{row.name}</strong><small>{row.studentNo || `ID ${row.studentId}`}</small></td>
-          <td data-label="Submission">{row.submission ? <><strong>{row.submission.originalName}</strong><small>{new Date(row.submission.submittedAt).toLocaleString()}</small></> : 'No submission'}</td>
+          <td data-label="Submission">{row.submission ? <><strong>{row.submission.originalName}</strong><small>{new Date(row.submission.submittedAt).toLocaleString()}</small><button className="secondary-button small-button" onClick={() => download(`/lms/submissions/${row.submission.id}/download`, row.submission.originalName).catch(setError)}>Download PDF</button></> : 'No submission'}</td>
           <td data-label="Score"><div>
             <input className="score-input" type="number" min="0" max="100" step="1" aria-label={`Score for ${row.name}`}
               disabled={assignment?.status === 'Graded'} value={scores[row.studentId] ?? ''}
