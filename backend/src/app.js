@@ -5,6 +5,7 @@ import authRoutes from './modules/auth/routes.js';
 import obsRoutes from './modules/obs/index.js';
 import adminRoutes from './modules/admin/routes.js';
 import lmsRoutes from './modules/lms/index.js';
+import notificationRoutes from './modules/notifications/routes.js';
 import { requireAuth } from './middleware/auth.js';
 
 export function buildApp() {
@@ -33,6 +34,7 @@ export function buildApp() {
   app.use('/api/obs', requireAuth, obsRoutes);
   app.use('/api/admin', requireAuth, adminRoutes);
   app.use('/api/lms', requireAuth, lmsRoutes);
+  app.use('/api/notifications', requireAuth, notificationRoutes);
   // Every /api route except login needs a valid JWT; roles are enforced by each module.
 
   app.use('/api', notFound);

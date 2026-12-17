@@ -3,6 +3,7 @@ import { RequireAuth, useAuth } from './auth';
 import Layout from './components/Layout';
 import RequireRole from './components/RequireRole';
 import UserMenu from './components/UserMenu';
+import NotificationBell from './components/NotificationBell';
 import { routes } from './routes';
 
 function HomeRedirect() {
@@ -12,7 +13,7 @@ function HomeRedirect() {
 
 function Shell() {
   const { user } = useAuth();
-  return <Layout user={user} topbarExtra={<UserMenu />} />;
+  return <Layout user={user} topbarExtra={<><NotificationBell user={user} /><UserMenu /></>} />;
 }
 
 export default function App() {

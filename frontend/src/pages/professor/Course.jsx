@@ -63,6 +63,7 @@ export default function Course() {
         {assignments.map((assignment) => <div className="assignment-row" key={assignment.id}>
           <span><strong>{assignment.title}</strong><small>{deadlineText(assignment.deadline)}</small></span>
           <StatusChip status={assignment.status} />
+          {['Published', 'Closed', 'Graded'].includes(assignment.status) && <Link className="secondary-button" to={`/professor/assignments/${assignment.id}/grades`}>{assignment.status === 'Graded' ? 'View grades' : 'Enter grades'}</Link>}
           {assignment.status === 'Draft' && <button className="primary small-button" onClick={() => publish(assignment.id)} disabled={busy === `publish-${assignment.id}`}>
             {busy === `publish-${assignment.id}` ? 'Publishing…' : 'Publish'}
           </button>}

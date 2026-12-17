@@ -1,6 +1,7 @@
 import { query, withTx } from '../../db.js';
 import { AppError } from '../../http.js';
 import { validation } from '../../lib/validation.js';
+import { notifyApprovedCourseStudents } from '../notifications/service.js';
 
 const number = (value) => Number(value);
 
@@ -91,7 +92,7 @@ export async function publishAssignment(assignmentId, professorId) {
   return withTx(async (client) => {
     const result = await client.query(
       `SELECT a.id, a.course_id, a.title, a.description, a.deadline, a.status, a.created_at,
-              c.professor_id
+              c.professor_id, c.code AS course_code
          FROM lms_assignments a JOIN obs_courses c ON c.id = a.course_id
         WHERE a.id = $1 FOR UPDATE OF a`,
       [assignmentId],
@@ -112,6 +113,11 @@ export async function publishAssignment(assignmentId, professorId) {
         WHERE id = $1
         RETURNING id, course_id, title, description, deadline, status, created_at`,
       [assignmentId],
+    );
+    await notifyApprovedCourseStudents(
+      client,
+      row.course_id,
+      `${row.course_code}: "${row.title}" was published. Deadline: ${new Date(row.deadline).toISOString()}`,
     );
     return assignmentDto(updated.rows[0]);
   });
