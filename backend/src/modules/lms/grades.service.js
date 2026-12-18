@@ -1,6 +1,7 @@
 import { query, withTx } from '../../db.js';
 import { AppError } from '../../http.js';
 import { validation } from '../../lib/validation.js';
+import { closeExpiredAssignment } from './assignments.service.js';
 import { syncPublishedAssignment } from '../integration/grades.service.js';
 
 const number = (value) => Number(value);
@@ -55,6 +56,7 @@ function assertOwned(row, professorId) {
 }
 
 export async function assignmentRoster(assignmentId, professorId) {
+  await closeExpiredAssignment(assignmentId);
   const assignment = await assignmentRow({ query }, assignmentId);
   assertOwned(assignment, professorId);
   const result = await query(
@@ -85,6 +87,7 @@ export async function assignmentRoster(assignmentId, professorId) {
 }
 
 export async function saveGrades(assignmentId, professorId, body) {
+  await closeExpiredAssignment(assignmentId);
   const { grades, details: shapeDetails } = validateGradeShape(body);
   return withTx(async (client) => {
     const assignment = await assignmentRow(client, assignmentId, { lock: true });
@@ -131,6 +134,7 @@ export async function saveGrades(assignmentId, professorId, body) {
 }
 
 export async function listGrades(assignmentId, professorId) {
+  await closeExpiredAssignment(assignmentId);
   const assignment = await assignmentRow({ query }, assignmentId);
   assertOwned(assignment, professorId);
   const result = await query(
@@ -157,11 +161,16 @@ export async function gradeForStudent(assignmentId, studentId) {
 }
 
 export async function publishGrades(assignmentId, professorId) {
+  await closeExpiredAssignment(assignmentId);
   return withTx(async (client) => {
     const assignment = await assignmentRow(client, assignmentId, { lock: true });
     assertOwned(assignment, professorId);
     if (!['Published', 'Closed'].includes(assignment.status)) {
       throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Only Published or Closed assignments can have grades published.', [{ currentStatus: assignment.status }]);
+    }
+    if (assignment.status === 'Published') {
+      await client.query("UPDATE lms_assignments SET status = 'Closed' WHERE id = $1", [assignment.id]);
+      assignment.status = 'Closed';
     }
     const ungraded = await client.query(
       `SELECT e.student_id, u.name

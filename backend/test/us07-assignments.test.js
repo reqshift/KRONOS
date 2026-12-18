@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { as, closePool, resetDb, tokenFor } from './helpers.js';
+import { pool } from '../src/db.js';
 
 let admin; let professor; let otherProfessor; let student; let otherStudent;
 
@@ -46,11 +47,17 @@ test('professors create drafts, students cannot see drafts, and publishing valid
   assert.equal(invalidStatus.status, 409);
   assert.equal(invalidStatus.body.error.code, 'INVALID_STATE_TRANSITION');
   assert.equal(invalidStatus.body.error.details[0].currentStatus, 'Draft');
+  assert.equal((await professor.get(`/api/lms/assignments/${id}`)).body.data.status, 'Draft');
 
   const published = await professor.patch(`/api/lms/assignments/${id}/status`).send({ status: 'Published' });
   assert.equal(published.status, 200);
   assert.equal(published.body.data.status, 'Published');
   assert.equal((await student.get(`/api/lms/assignments/${id}`)).status, 200);
+
+  const skippedClose = await professor.patch(`/api/lms/assignments/${id}/status`).send({ status: 'Closed' });
+  assert.equal(skippedClose.status, 409);
+  assert.equal(skippedClose.body.error.details[0].currentStatus, 'Published');
+  assert.equal((await professor.get(`/api/lms/assignments/${id}`)).body.data.status, 'Published');
 
   const second = await professor.post('/api/lms/courses/1/assignments').send({ title: 'Second', deadline: '2030-01-01T00:00:00Z' });
   const repeated = await professor.patch(`/api/lms/assignments/${second.body.data.id}/status`).send({ status: 'Published' });
@@ -58,6 +65,35 @@ test('professors create drafts, students cannot see drafts, and publishing valid
   const alreadyPublished = await professor.patch(`/api/lms/assignments/${second.body.data.id}/status`).send({ status: 'Published' });
   assert.equal(alreadyPublished.status, 409);
   assert.equal(alreadyPublished.body.error.details[0].currentStatus, 'Published');
+});
+
+test('expired published assignments close automatically and cannot be reopened', async () => {
+  const created = await professor.post('/api/lms/courses/1/assignments').send({
+    title: 'Deadline closure', deadline: '2030-01-01T00:00:00Z',
+  });
+  const id = created.body.data.id;
+  assert.equal((await professor.patch(`/api/lms/assignments/${id}/status`).send({ status: 'Published' })).status, 200);
+  await pool.query("UPDATE lms_assignments SET deadline = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE id = $1", [id]);
+
+  const listed = await professor.get('/api/lms/courses/1/assignments');
+  assert.equal(listed.body.data.find((assignment) => assignment.id === id).status, 'Closed');
+  const reopened = await professor.patch(`/api/lms/assignments/${id}/status`).send({ status: 'Published' });
+  assert.equal(reopened.status, 409);
+  assert.equal(reopened.body.error.code, 'INVALID_STATE_TRANSITION');
+  assert.equal(reopened.body.error.details[0].currentStatus, 'Closed');
+  assert.equal((await professor.get(`/api/lms/assignments/${id}`)).body.data.status, 'Closed');
+});
+
+test('closed and graded assignments reject invalid status changes without mutation', async () => {
+  const reopenClosed = await professor.patch('/api/lms/assignments/6/status').send({ status: 'Published' });
+  assert.equal(reopenClosed.status, 409);
+  assert.equal(reopenClosed.body.error.details[0].currentStatus, 'Closed');
+  assert.equal((await professor.get('/api/lms/assignments/6')).body.data.status, 'Closed');
+
+  const republishGraded = await professor.patch('/api/lms/assignments/1/status').send({ status: 'Published' });
+  assert.equal(republishGraded.status, 409);
+  assert.equal(republishGraded.body.error.details[0].currentStatus, 'Graded');
+  assert.equal((await professor.get('/api/lms/assignments/1')).body.data.status, 'Graded');
 });
 
 test('assignment input and publish deadline validation use the contract errors', async () => {

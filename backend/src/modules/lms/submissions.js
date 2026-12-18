@@ -69,7 +69,12 @@ router.post('/assignments/:id/submissions', requireRole('STUDENT'), asyncRoute(a
   const assignment = await assignmentById(assignmentId);
   if (!assignment) throw new AppError(404, 'NOT_FOUND', 'Assignment not found.');
   await accessibleCourse(assignment.course_id, req.user);
-  if (assignment.status === 'Draft') throw new AppError(404, 'NOT_FOUND', 'Assignment not found.');
+  if (assignment.status === 'Draft') {
+    throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Submissions are not accepted while the assignment is Draft.', [{ currentStatus: assignment.status }]);
+  }
+  if (assignment.status !== 'Published') {
+    throw new AppError(409, 'INVALID_STATE_TRANSITION', 'Submissions are accepted only while the assignment is Published.', [{ currentStatus: assignment.status }]);
+  }
   const upload = await receivePdf(req);
   try {
     const submission = await saveSubmission({ assignmentId, studentId: req.user.id, upload });
