@@ -16,6 +16,7 @@ export default function Enrollments() {
   const [students, setStudents] = useState([]);
   const [courses, setCourses] = useState([]);
   const [members, setMembers] = useState([]);
+  const [pending, setPending] = useState([]);
   const [selectedCourse, setSelectedCourse] = useState('');
   const [form, setForm] = useState({ studentId: '', courseId: '' });
   const [error, setError] = useState(null);
@@ -24,9 +25,20 @@ export default function Enrollments() {
 
   async function load() {
     try {
-      const [studentRows, courseRows] = await Promise.all([api('/admin/users?role=STUDENT'), api('/obs/courses')]);
-      setStudents(studentRows || []); setCourses(courseRows || []);
+      const [studentRows, courseRows, pendingRows] = await Promise.all([
+        api('/admin/users?role=STUDENT'), api('/obs/courses'), api('/obs/enrollments?status=PENDING'),
+      ]);
+      setStudents(studentRows || []); setCourses(courseRows || []); setPending(pendingRows || []);
     } catch (caught) { setError(caught); }
+  }
+
+  async function processRequest(id, status) {
+    setBusy(true); setError(null);
+    try {
+      await jsonApi(`/obs/enrollments/${id}`, 'PATCH', { status });
+      await load();
+      if (selectedCourse) await loadMembers(selectedCourse);
+    } catch (caught) { setError(caught); } finally { setBusy(false); }
   }
 
   async function loadMembers(courseId) {
@@ -50,6 +62,15 @@ export default function Enrollments() {
   return <>
     <PageHeader eyebrow="ADMIN / ENROLLMENTS" title="Enrollments" />
     <ErrorBanner error={error && !conflicts ? error : null} />
+    <section className="panel" style={{ marginBottom: '1rem' }}><h2>Pending student requests</h2>
+      {pending.length ? <div className="member-list">{pending.map((request) => <div className="member-row" key={request.id}>
+        <span><strong>{request.studentName} · {request.courseCode} — {request.courseName}</strong>
+          <small>{request.schedules.map((s) => `${dayNames[s.dayOfWeek]} ${s.startTime}–${s.endTime}`).join(', ') || 'No scheduled sessions'}</small></span>
+        <span style={{ display: 'flex', gap: '8px' }}><button className="primary" disabled={busy} onClick={() => processRequest(request.id, 'APPROVED')}>Approve</button>
+          <button className="secondary-button" disabled={busy} onClick={() => processRequest(request.id, 'REJECTED')}>Reject</button></span>
+      </div>)}</div> : <Empty>No pending requests.</Empty>}
+      {conflicts?.map((message) => <div className="row-note bad" role="alert" key={message}>{message}</div>)}
+    </section>
     <div className="two-column">
       <section className="panel"><h2>Enroll student</h2>
         <form className="form-stack" onSubmit={enroll}>

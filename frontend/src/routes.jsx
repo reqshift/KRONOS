@@ -7,7 +7,9 @@ import AdminTerm from './pages/admin/Term';
 import ProfessorCourses from './pages/professor/Courses';
 import ProfessorCourse from './pages/professor/Course';
 import StudentCourses from './pages/student/Courses';
+import StudentEnrollmentRequests from './pages/student/EnrollmentRequests';
 import StudentCourse from './pages/student/Course';
+import StudentAssignments from './pages/student/Assignments';
 import StudentAssignment from './pages/student/Assignment';
 import StudentNotifications from './pages/student/Notifications';
 import StudentTranscript from './pages/student/Transcript';
@@ -33,9 +35,11 @@ export const routes = [
   { path: '/professor/courses/:courseId', element: <ProfessorCourse />, roles: ['PROFESSOR'] },
   { path: '/professor/assignments/:assignmentId/grades', element: <ProfessorGradeEntry />, roles: ['PROFESSOR'] },
   { path: '/student/courses', element: <StudentCourses />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'My courses', order: 2 } },
+  { path: '/student/enrollments', element: <StudentEnrollmentRequests />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Course registration', order: 3 } },
   { path: '/student/courses/:courseId', element: <StudentCourse />, roles: ['STUDENT'] },
   { path: '/student/assignments/:assignmentId', element: <StudentAssignment />, roles: ['STUDENT'] },
-  { path: '/student/notifications', element: <StudentNotifications />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Notifications', order: 3 } },
-  { path: '/student/transcript', element: <StudentTranscript />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Transcript scenario', order: 4 } },
-  { path: '/student/official-transcript', element: <StudentOfficialTranscript />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Official transcript', order: 5 } },
+  { path: '/student/assignments', element: <StudentAssignments />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'My assignments', order: 4 } },
+  { path: '/student/notifications', element: <StudentNotifications />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Notifications', order: 5 } },
+  { path: '/student/transcript', element: <StudentTranscript />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Transcript', order: 6 } },
+  { path: '/student/official-transcript', element: <StudentOfficialTranscript />, roles: ['STUDENT'], menu: { role: 'STUDENT', label: 'Official transcript', order: 7 } },
 ];
