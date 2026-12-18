@@ -3,6 +3,7 @@ import { AppError } from '../../http.js';
 import { validation } from '../../lib/validation.js';
 import { closeExpiredAssignment } from './assignments.service.js';
 import { syncPublishedAssignment } from '../integration/grades.service.js';
+import { assertTermOpen } from '../obs/terms.service.js';
 
 const number = (value) => Number(value);
 
@@ -90,6 +91,7 @@ export async function saveGrades(assignmentId, professorId, body) {
   await closeExpiredAssignment(assignmentId);
   const { grades, details: shapeDetails } = validateGradeShape(body);
   return withTx(async (client) => {
+    await assertTermOpen(client);
     const assignment = await assignmentRow(client, assignmentId, { lock: true });
     assertOwned(assignment, professorId);
     if (!['Published', 'Closed'].includes(assignment.status)) {
@@ -163,6 +165,7 @@ export async function gradeForStudent(assignmentId, studentId) {
 export async function publishGrades(assignmentId, professorId) {
   await closeExpiredAssignment(assignmentId);
   return withTx(async (client) => {
+    await assertTermOpen(client);
     const assignment = await assignmentRow(client, assignmentId, { lock: true });
     assertOwned(assignment, professorId);
     if (!['Published', 'Closed'].includes(assignment.status)) {
