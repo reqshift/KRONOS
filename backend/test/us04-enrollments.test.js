@@ -14,12 +14,21 @@ before(async () => {
 
 after(closePool);
 
-test('admin creates approved enrollments, lists filters, and rejects other roles', async () => {
+test('admin creates approved enrollments and students create pending requests', async () => {
   const response = await admin.post('/api/obs/enrollments').send({ studentId: 6, courseId: 3 });
   assert.equal(response.status, 201);
   assert.equal(response.body.data.status, 'APPROVED');
   assert.equal(response.body.data.courseCode, 'SENG315');
-  assert.equal((await student.post('/api/obs/enrollments').send({ studentId: 6, courseId: 3 })).status, 403);
+  const course = await pool.query(
+    "INSERT INTO obs_courses (code, name, professor_id) VALUES ('REQ101', 'Request Test Course', 2) RETURNING id",
+  );
+  const request = await student.post('/api/obs/enrollments').send({ studentId: 6, courseId: course.rows[0].id });
+  assert.equal(request.status, 201);
+  assert.equal(request.body.data.status, 'PENDING');
+  assert.equal(request.body.data.studentId, 5);
+  const ownRequests = await student.get('/api/obs/enrollments/me');
+  assert.equal(ownRequests.status, 200);
+  assert.ok(ownRequests.body.data.some((item) => item.id === request.body.data.id && item.status === 'PENDING'));
   assert.equal((await professor.post('/api/obs/enrollments').send({ studentId: 7, courseId: 5 })).status, 403);
   const filtered = await admin.get('/api/obs/enrollments?status=APPROVED&studentId=6&courseId=3');
   assert.equal(filtered.status, 200);
